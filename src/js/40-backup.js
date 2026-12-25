@@ -89,7 +89,10 @@ function mergeTitles(mine, b) {
   const track = has(t.progress[t.track]) ? t.track : b.track, c = comparePos(t.medium, track, t.progress, b.progress);
   if (c === -1 || (!has(t.progress[t.track]) && has(b.progress[b.track]))) { t.progress = clone(b.progress); t.track = b.track; t.status = b.status; }
   if (!t.backlog.reason) t.backlog.reason = b.backlog.reason; if (!t.backlog.by) t.backlog.by = b.backlog.by;
-  t.mergedIds = [...new Set([...t.mergedIds, b.id, ...b.mergedIds])]; t.updatedAt = Date.now(); return t;
+  t.mergedIds = [...new Set([...t.mergedIds, b.id, ...b.mergedIds])].filter(id => id !== t.id);
+  if (b.platform === 'Tachimanga') t.lastAccessed = Math.max(t.lastAccessed, b.lastAccessed);
+  if (JSON.stringify(t) !== JSON.stringify(mine)) t.updatedAt = Date.now();
+  return t;
 }
 function importOps(d, plan, { revive = false } = {}) {
   const ops = [], to = new Map(), artNeeded = new Set(), idFix = new Map();

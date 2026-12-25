@@ -1,6 +1,6 @@
 {
   "name": "akasha",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Personal offline archive and progress tracker for anime, manhwa, novels and audiobooks",
   "private": true,
   "type": "module",
