@@ -47,16 +47,30 @@ function parseBackup(text) {
   return { ok: true, data: r, warnings, info: { exportedAt: str(j.exportedAt, 40), appVersion: str(j.appVersion, 20) } };
 }
 const sameTitle = (a, b) => { const f = t => JSON.stringify({ ...t, lastAccessed: 0, updatedAt: 0 }); return f(a) === f(b); };
+/* A linked backup may use either device's ID. Keep the local key and every known alias. */
+function localCopy(mine, b) {
+  const mergedIds = [...new Set([...mine.mergedIds, b.id, ...b.mergedIds])].filter(id => id !== mine.id);
+  return { ...b, id: mine.id, mergedIds, dateAdded: mine.dateAdded };
+}
 /* Works out what an import would do, title by title. */
 function planImport(d) {
   const plan = { fresh: [], same: [], conflict: [], dupe: [], deletedHere: [], notesNew: 0, eventsNew: 0 };
   const merged = new Map(); for (const t of S.titles.values()) for (const m of t.mergedIds) merged.set(m, t.id);
   for (const b of d.titles.values()) {
-    const mineId = S.titles.has(b.id) ? b.id : merged.get(b.id), mine = S.titles.get(mineId);
+    let mineId = S.titles.has(b.id) ? b.id : merged.get(b.id);
+    if (!mineId) {
+      const matches = new Set(b.mergedIds.map(id => S.titles.has(id) ? id : merged.get(id)).filter(id => id && !d.titles.has(id)));
+      if (matches.size === 1) mineId = [...matches][0];
+    }
+    const mine = S.titles.get(mineId);
     if (b.deleted) { if (!mine) plan.same.push({ b, stub: true }); continue; }
     if (mine && mine.deleted) { plan.deletedHere.push({ b, mine }); continue; }
-    if (mine && mineId !== b.id) { plan.same.push({ b, mine, into: mineId }); continue; }
-    if (mine) { sameTitle(mine, b) ? plan.same.push({ b, mine }) : plan.conflict.push({ b, mine, pick: b.updatedAt > mine.updatedAt ? 'theirs' : 'mine' }); continue; }
+    if (mine) {
+      const copy = localCopy(mine, b);
+      if (sameTitle(mine, copy)) plan.same.push({ b, mine, into: mineId !== b.id ? mineId : null });
+      else plan.conflict.push({ b, mine, pick: b.updatedAt > mine.updatedAt ? 'theirs' : 'mine' });
+      continue;
+    }
     const k = norm(b.title), dup = live().find(t => t.medium === b.medium && !d.titles.has(t.id) && (norm(t.title) === k || t.alt.some(a => norm(a) === k) || b.alt.some(a => norm(a) === norm(t.title))));
     dup ? plan.dupe.push({ b, mine: dup, pick: 'merge' }) : plan.fresh.push({ b });
   }
@@ -85,8 +99,15 @@ function importOps(d, plan, { revive = false } = {}) {
   const fix = t => ({ ...t, collections: [...new Set(t.collections.map(c => collMap.get(c)).filter(Boolean))] });
   for (const x of plan.fresh) { put(fix(x.b)); to.set(x.b.id, x.b.id); }
   for (const x of plan.same) { if (x.stub) ops.push({ s: 'titles', v: x.b }); to.set(x.b.id, x.into || x.b.id); if (x.into) idFix.set(x.b.id, x.into); if (x.mine && x.mine.artId) artNeeded.add(x.mine.artId); }
-  for (const x of plan.conflict) { to.set(x.b.id, x.b.id); if (x.pick === 'theirs') put(fix(x.b)); }
-  for (const x of plan.deletedHere) if (revive) { put(fix(x.b)); to.set(x.b.id, x.b.id); }
+  const linked = ({ mine, b }, useBackup) => {
+    to.set(b.id, mine.id);
+    if (mine.id !== b.id) idFix.set(b.id, mine.id);
+    const copy = localCopy(mine, b);
+    if (useBackup) put(fix(copy));
+    else if (copy.mergedIds.length !== mine.mergedIds.length) put({ ...mine, mergedIds: copy.mergedIds });
+  };
+  for (const x of plan.conflict) linked(x, x.pick === 'theirs');
+  for (const x of plan.deletedHere) if (revive) linked(x, true);
   for (const x of plan.dupe) {
     if (x.pick === 'skip') continue;
     if (x.pick === 'both') { put(fix(x.b)); to.set(x.b.id, x.b.id); continue; }

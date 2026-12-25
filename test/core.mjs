@@ -57,6 +57,30 @@ await test('Conflict: older backup never overwrites silently; choice is honoured
 await test('Same title added separately on two devices is offered as a duplicate and merges once', async () => {
   const q = await fresh(b, U); await add(q, 'Rapid', 'manhua', 'active', { p_chapter: 9 }); await add(q, 'Only There', 'book', 'planned'); const bk = await q.evaluate(async () => JSON.stringify(await __t.buildBackup())); await q.context().close(); fs.writeFileSync('/tmp/ak-dup.json', bk); const n = await p.evaluate(() => __t.live().length);
   await load(p, '/tmp/ak-dup.json'); ok(await p.isVisible('text=Possible duplicates >> nth=1'), 'dupe'); await p.click('text=Merge into my library'); await p.waitForSelector('.sheet', { state: 'detached' }); await p.waitForFunction(n => __t.live().length === n + 1, n); const t = await T_(p, 'Rapid'); eq([t.progress.chapter, t.rating], [9, 8.5]); await load(p, '/tmp/ak-dup.json'); eq(+(await p.textContent('.sum li:nth-child(4) span')), 0); await p.click('.sheet [aria-label=Close]'); });
+await test('Linked copies: later progress travels both ways without duplicating titles or orphaning history', async () => {
+  const a = await fresh(b, U), z = await fresh(b, U), title = 'Eleceed';
+  const backup = pg => pg.evaluate(async () => JSON.stringify(await __t.buildBackup()));
+  const merge = async (pg, data, choice) => {
+    await pg.evaluate(() => document.querySelector('#toast').replaceChildren());
+    await load(pg, { name: 'library.json', mimeType: 'application/json', buffer: Buffer.from(data) });
+    if (choice) ok(await pg.isChecked('[name=c0][value=' + choice + ']'), 'default ' + choice);
+    await pg.click('text=Merge into my library'); await pg.waitForSelector('#toast >> text=Import finished');
+  };
+  const advance = async pg => { await openT(pg, title); await pg.click('.ha [data-act=advance]'); };
+  try {
+    await add(a, title, 'manhwa', 'active', { p_chapter: 11 });
+    await add(z, title, 'manhwa', 'active', { p_chapter: 8 });
+    const original = (await T_(z, title)).id, old = await backup(a);
+    await merge(z, old); eq((await T_(z, title)).progress.chapter, 11);
+    await advance(a); const newer = await backup(a);
+    await merge(z, newer, 'theirs'); await merge(z, old, 'mine'); await merge(z, newer);
+    await z.reload(); await z.waitForSelector('body.ready');
+    eq(await z.evaluate(() => __t.live().map(t => [t.id, t.progress.chapter])), [[original, 12]]);
+    eq(await z.evaluate(() => [...new Set([...__t.S.events.values()].map(e => e.titleId))]), [original]);
+    await advance(z); await merge(a, await backup(z), 'theirs');
+    eq(await a.evaluate(() => __t.live().map(t => t.progress.chapter)), [13]);
+  } finally { await a.context().close(); await z.context().close(); }
+});
 await test('Damaged and foreign files are refused and change nothing', async () => {
   const good = fs.readFileSync(file, 'utf8'), n = await p.evaluate(() => __t.S.titles.size), bad = { empty: '', cut: good.slice(0, good.length / 2 | 0), notjson: 'hello', other: '{"a":1}', nullish: 'null', array: '[]', newer: good.replace('"format":1', '"format":99'), notitles: '{"app":"AKASHA","format":1,"data":{}}' };
   for (const k in bad) { fs.writeFileSync('/tmp/bad.json', bad[k]); await load(p, '/tmp/bad.json'); ok(await p.isVisible('text=This backup cannot be used'), k); await p.click('.sf [data-act=close]'); await p.waitForSelector('.sheet', { state: 'detached' }); } eq(await p.evaluate(() => __t.S.titles.size), n); return Object.keys(bad).length + ' bad files'; });
