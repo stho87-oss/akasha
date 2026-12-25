@@ -1,5 +1,5 @@
 /* AKASHA service worker. Serves the app from this device; never touches your library. */
-const CACHE = 'akasha-df0d4168c36e', FILES = ["./","./app.js","./app.css","./manifest.webmanifest","./fonts/marcellus.woff2","./fonts/albert-sans.woff2","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
+const CACHE = 'akasha-2c61c82d7487', FILES = ["./","./app.js","./app.css","./manifest.webmanifest","./fonts/marcellus.woff2","./fonts/albert-sans.woff2","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./icons/maskable-512.png"];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
   await Promise.all(FILES.map(async f => {
