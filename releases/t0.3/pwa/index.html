@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="midnight" data-motion="on" data-build="pwa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AKASHA</title>
+<meta name="description" content="A personal archive of worlds, stories and adventures.">
+<meta name="theme-color" content="#05070f">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AKASHA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<nav id="nav" aria-label="Main"></nav>
+<main><div id="alarm" role="alert"></div><div id="view"></div></main>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<div id="unlock" popover="manual" role="status" aria-live="polite"></div>
+<input type="file" id="file" data-change="importFile" hidden>
+<noscript><p style="padding:2rem;color:#fff">AKASHA needs JavaScript to run. Turn it on in your browser settings and reload.</p></noscript>
+<script src="./app.js"></script>
+</body>
+</html>

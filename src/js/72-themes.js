@@ -1,0 +1,6 @@
+/* ---------- Themes and atmosphere ---------- */
+const THEMES = [['midnight', 'Midnight Ascension', '#05070f', '#4a82ff'], ['umbral', 'Umbral Sovereign', '#08050e', '#a06bff'], ['solaris', 'Solaris', '#100e0a', '#d9a441'], ['crimson', 'Crimson Abyss', '#0d0506', '#f0475a'], ['celestial', 'Celestial', '#eaf0f7', '#2a6fae'], ['jade', 'Jade Dynasty', '#040d0a', '#2fbf8a']];
+settingsParts.unshift(s => html`<section><h2 class="hd">Theme</h2><div class="themes">${THEMES.map(([k, l, a, b]) => html`<button type="button" data-act="theme" data-v="${k}" aria-pressed="${s.theme === k}"><i style="--a:${a};--b:${b}"></i><span>${l}</span></button>`)}</div></section>`);
+ACT.theme = b => commit([setMeta('settings', { ...meta('settings'), theme: b.dataset.v })]);
+/* Motes: a few drifting points moved by the compositor only, so they cost almost nothing. */
+(() => { const r = rng(7); $('#sky').innerHTML = html`${sigilSvg('Akashic Record', 12, 'far')}${Array.from({ length: 16 }, () => raw(`<i style="left:${(r() * 100).toFixed(1)}%;top:${(20 + r() * 80).toFixed(1)}%;--s:${(1 + r() * 2).toFixed(1)}px;--d:${(16 + r() * 20).toFixed(0)}s;--w:-${(r() * 30).toFixed(0)}s;--x:${(r() * 60 - 30).toFixed(0)}px"></i>`))}`.s; })();
